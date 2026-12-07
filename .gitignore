@@ -1,0 +1,35 @@
+# Secrets: the bridge reads credentials from the environment, never from files in this repo.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Runtime files written by the mods while the game runs
+mods/*/log.txt
+mods/*/log_previous.txt
+mods/G2C_Recon/output/*
+!mods/G2C_Recon/output/.gitkeep
+mods/G2C_Companions/ipc/*
+!mods/G2C_Companions/ipc/.gitkeep
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
