@@ -117,7 +117,42 @@ function StaticFindObject(path)
     return Game.statics and Game.statics[path] or Game.invalid
 end
 
-function ExecuteInGameThread(callback) callback() end
+-- Work handed to the game thread runs after the console handler has returned, when the
+-- console's output device no longer exists. Game.console reproduces that: touching the
+-- output from deferred work is the mistake that crashes the real game.
+function ExecuteInGameThread(callback)
+    if Game.deferred then table.insert(Game.deferred, callback) else callback() end
+end
+
+function Game.console(name, ...)
+    local output = { alive = true, lines = {} }
+    function output:Log(text)
+        if not self.alive then error("console output used after its handler returned: this crashes the game") end
+        table.insert(self.lines, text)
+    end
+    Game.deferred = {}
+    local handled = Game.commands[name](name, { ... }, output)
+    output.alive = false
+    local deferred = Game.deferred
+    Game.deferred = nil
+    for _, callback in ipairs(deferred) do
+        -- UE4SS runs deferred work unprotected; Lua's pcall cannot save a real access violation,
+        -- so the stand-in makes a dead output fail even inside one.
+        local realPcall = pcall
+        pcall = function(fn, ...)
+            local results = table.pack(realPcall(fn, ...))
+            if not results[1] and tostring(results[2]):find("console output used after", 1, true) then
+                Game.crashed = results[2]
+            end
+            return table.unpack(results, 1, results.n)
+        end
+        callback()
+        pcall = realPcall
+    end
+    assert(not Game.crashed, Game.crashed)
+    Game.lastOutput = output.lines
+    return handled
+end
 function LoopInGameThreadWithDelay(ms, callback) table.insert(Game.loops, { ms = ms, run = callback }) end
 function RegisterKeyBind(key, modifiers, callback) table.insert(Game.keys, { key = key, run = callback }) end
 function RegisterConsoleCommandHandler(name, callback) Game.commands[name] = callback end

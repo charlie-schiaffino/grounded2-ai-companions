@@ -56,7 +56,7 @@ function spawnPlayer(name)
     return pawn
 end
 
-function console(...) return Game.commands.g2c("g2c", { ... }, { Log = function() end }) end
+function console(...) return Game.console("g2c", ...) end
 function tick(times) for _ = 1, times or 1 do for _, loop in ipairs(Game.loops) do loop.run() end end end
 function calls() local all = table.concat(Game.calls, "; ") Game.calls = {} return all end
 
@@ -335,3 +335,29 @@ def test_nearest_and_in_front(lua):
     assert pick("front", 1000) == ("far", pytest.approx(0))
     assert pick("front", 700) == ("ahead", pytest.approx(5.71, abs=0.01))
     assert pick("front", 50) == (None, None)
+
+
+# ---------------------------------------------------------------------------
+# The game console
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("command", ['"recruit"', '"release"', '"order", "follow"'])
+def test_deferred_commands_answer_before_the_console_goes_away(yard, command):
+    """The console's output only exists while the handler runs; the first in-game test
+    crashed because the result of `recruit` was written to it from the game thread."""
+    runtime, _, _ = yard
+
+    runtime.execute(f"console({command})")
+
+    assert list(runtime.eval("Game.lastOutput").values()) == [
+        "working on it; the result goes to ue4ss/Mods/G2C_Companions/log.txt"
+    ]
+
+
+def test_immediate_commands_answer_in_the_console(yard):
+    runtime, _, _ = yard
+
+    runtime.execute('console("status")')
+
+    assert list(runtime.eval("Game.lastOutput").values()) == ["Scout: idle (no creature)"]

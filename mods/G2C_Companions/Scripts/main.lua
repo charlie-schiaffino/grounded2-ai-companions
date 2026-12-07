@@ -103,10 +103,14 @@ end
 ---------------------------------------------------------------------------
 
 RegisterConsoleCommandHandler(Config.command, function(_, params, output)
+    -- `output` is the game console, and it only exists while this handler runs: using it
+    -- from work deferred to the game thread crashes the game (pcall cannot catch that).
+    -- Deferred work reports through Log, which goes to log.txt and the UE4SS console.
     local function reply(text)
         Log.info(text)
         pcall(function() output:Log(text) end)
     end
+    local LATER = "working on it; the result goes to ue4ss/Mods/G2C_Companions/log.txt"
 
     local command, usage = Commands.parse(params)
     if not command then
@@ -116,17 +120,19 @@ RegisterConsoleCommandHandler(Config.command, function(_, params, output)
             reply(companion.name .. ": " .. companion.task .. " (" .. (companion.creature or "no creature") .. ")")
         end
     elseif command.kind == "recruit" then
+        reply(LATER)
         ExecuteInGameThread(guarded("recruit", function()
             local companion, problem = Recruit.recruit(roster, command.companion)
-            if not companion then return reply("not recruited: " .. problem) end
-            reply(companion.name .. " is now a " .. companion.body.class .. (problem and (" (" .. problem .. ")") or ""))
+            if not companion then return Log.info("not recruited: " .. problem) end
+            Log.info(companion.name .. " is now a " .. companion.body.class .. (problem and (" (" .. problem .. ")") or ""))
             localOrders = localOrders + 1
             applyOrder({ id = "console-" .. localOrders, action = "follow", companion = companion.name, params = {} },
                 "recruit")
         end))
     elseif command.kind == "release" then
+        reply(LATER)
         ExecuteInGameThread(guarded("release", function()
-            reply(Recruit.release(roster, command.companion) .. " companion(s) released")
+            Log.info(Recruit.release(roster, command.companion) .. " companion(s) released")
         end))
     elseif command.kind == "say" then
         local sent, err = ipc:send({ type = "chat", text = command.text })
@@ -134,7 +140,8 @@ RegisterConsoleCommandHandler(Config.command, function(_, params, output)
     elseif command.kind == "order" then
         localOrders = localOrders + 1
         command.id = "console-" .. localOrders
-        ExecuteInGameThread(function() applyOrder(command, "console") end)
+        reply(LATER)
+        ExecuteInGameThread(guarded("order", function() applyOrder(command, "console") end))
     end
     return true
 end)

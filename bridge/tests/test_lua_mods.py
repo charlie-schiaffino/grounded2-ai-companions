@@ -58,7 +58,7 @@ def companions(tmp_path):
         local Pawn = Game.class("Pawn")
         local player = Game.actor("Player_0", Pawn, { X = 1, Y = 2, Z = 3 })
         Game.playerController = Game.object("PC_0", Game.class("PlayerController"), { Pawn = player })
-        function console(...) return Game.commands.g2c("g2c", { ... }, { Log = function() end }) end
+        function console(...) return Game.console("g2c", ...) end
         function tick() for _, loop in ipairs(Game.loops) do loop.run() end end
         """
     )
