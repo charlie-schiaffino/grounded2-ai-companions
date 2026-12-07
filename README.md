@@ -101,9 +101,17 @@ In the game console:
 | Command | What it does |
 |---|---|
 | `g2c say come with me and bring some sap` | Sends the message to the brain |
+| `g2c recruit` | Gives a companion the nearest wild creature as its body; it joins your team and follows you |
+| `g2c release` | Returns the creature to the wild |
 | `g2c order follow` | Gives an order directly, without the brain |
+| `g2c order attack` | The companion fights the creature you are looking at, then follows again |
+| `g2c order stay` | The companion holds the spot where it stands |
 | `g2c order gather to=Scout resource=sap amount=5` | An order with parameters, for one companion |
 | `g2c status` | Shows what each companion is doing |
+
+`recruit` and the orders move a real creature only on the computer that hosts the world.
+`follow`, `stay`, `stop` and `attack` act in the game; `gather`, `deposit` and `guard` are
+accepted and remembered, but do nothing yet.
 
 Settings for the bridge are environment variables:
 

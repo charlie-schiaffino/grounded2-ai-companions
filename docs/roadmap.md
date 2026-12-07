@@ -8,18 +8,20 @@ whole group. Only the host installs the mod and runs the bridge. See
 
 - [x] `G2C_Recon`: dump classes, functions, properties, the live AI setup of nearby
       creatures, and who hosts the world and who is in it
-- [ ] Run it in a single-player world and read the dumps: AI controllers, blackboard keys,
+- [x] Run it in a single-player world and read the dumps: AI controllers, blackboard keys,
       buggy and creature classes, harvesting, inventory and storage, building
 - [ ] Run it again as the host of a multiplayer world with a friend connected: how players
       are named, whether the game's chat can be read on the host
-- [ ] Decide the companion's body from what the dumps show. It must be a creature the game
+- [x] Decide the companion's body from what the dumps show. It must be a creature the game
       already has, so guests see it without installing anything
 
 ## Phase 1: a companion that follows and fights
 
 - [x] Console command, mailbox, order validation, state machine, roster
-- [ ] Run only on the host; do nothing when joining someone else's world
+- [x] Run only on the host; do nothing when joining someone else's world
 - [ ] Spawn or adopt a creature as a companion; keep it between sessions
+- [x] `recruit`, `follow`, `stay`, `stop` and `attack` through the creature's own AI
+- [ ] Confirm in the game that those calls behave as their names say
 - [ ] `follow` and `stay`, with the player to follow as a parameter
 - [ ] `attack` and `guard`: target selection and reuse of the creature's own attacks
 - [ ] Check with a guest connected: the companion moves, animates and takes damage correctly

@@ -13,11 +13,16 @@ end
 --   { kind = "say", text = "..." }
 --   { kind = "order", action = "...", companion = "...", params = { ... } }
 --   { kind = "status" }
+--   { kind = "recruit", companion = "..." or nil }
+--   { kind = "release", companion = "..." or "all" }
 --   nil, usage text
 function Commands.parse(params)
     local verb = params[1]
 
     if verb == "status" then return { kind = "status" } end
+
+    if verb == "recruit" then return { kind = "recruit", companion = params[2] } end
+    if verb == "release" then return { kind = "release", companion = params[2] or "all" } end
 
     if verb == "say" then
         local text = table.concat(params, " ", 2)
@@ -41,7 +46,8 @@ function Commands.parse(params)
         return order
     end
 
-    return nil, "usage: g2c say <message> | g2c order <action> [name=value ...] | g2c status"
+    return nil, "usage: g2c say <message> | g2c order <action> [name=value ...] | g2c recruit [companion]"
+        .. " | g2c release [companion] | g2c status"
 end
 
 return Commands

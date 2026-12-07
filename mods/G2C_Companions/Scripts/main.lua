@@ -2,12 +2,13 @@
 --
 -- This file wires the game to the pure modules in core/: console commands go out to the
 -- bridge, replies and orders come back, and every order is validated before a companion
--- acts on it. The mod never talks to the network; the bridge process does.
+-- acts on it through the creature it was given (game/). The mod never talks to the
+-- network; the bridge process does.
 local scriptDir = debug.getinfo(1, "S").source:match("^@(.*[\\/])") or "ue4ss/Mods/G2C_Companions/Scripts/"
 package.path = scriptDir .. "?.lua;" .. package.path
 
 local MOD_DIR = (scriptDir:gsub("[\\/]Scripts[\\/]$", "/"))
-local VERSION = "0.1.0"
+local VERSION = "0.2.0"
 
 local UEHelpers = require("UEHelpers")
 local Config = (require("config"))
@@ -16,6 +17,9 @@ local Ipc = require("core.ipc")
 local Orders = require("core.orders")
 local Roster = require("core.roster")
 local Commands = require("core.commands")
+local Aim = require("core.aim")
+local World = require("game.world")
+local Body = require("game.body")
 
 Log.debugEnabled = Config.debug
 Log.open(MOD_DIR)
@@ -25,8 +29,14 @@ local ipc = Ipc.new(MOD_DIR .. "ipc/")
 local ready, resetErr = ipc:reset()
 if not ready then Log.error("cannot write to the ipc folder: " .. tostring(resetErr)) end
 
-local roster = Roster.new()
+local roster
+local deps = {
+    world = World, body = Body, aim = Aim, config = Config, log = Log,
+    bodyIds = function() return roster:bodyIds() end,
+}
+roster = Roster.new(require("game.behaviors")(deps))
 for _, name in ipairs(Config.companions) do roster:add(name) end
+local Recruit = require("game.recruit")(deps)
 
 local localOrders = 0
 
@@ -80,6 +90,14 @@ local function handle(message)
     end
 end
 
+-- Runs `fn` and logs what it raises, so one failure cannot stop a loop or a command.
+local function guarded(name, fn)
+    return function()
+        local ok, err = pcall(fn)
+        if not ok then Log.error(name .. ": " .. tostring(err)) end
+    end
+end
+
 ---------------------------------------------------------------------------
 -- Console
 ---------------------------------------------------------------------------
@@ -95,8 +113,21 @@ RegisterConsoleCommandHandler(Config.command, function(_, params, output)
         reply(usage)
     elseif command.kind == "status" then
         for _, companion in ipairs(roster:snapshot()) do
-            reply(companion.name .. ": " .. companion.task)
+            reply(companion.name .. ": " .. companion.task .. " (" .. (companion.creature or "no creature") .. ")")
         end
+    elseif command.kind == "recruit" then
+        ExecuteInGameThread(guarded("recruit", function()
+            local companion, problem = Recruit.recruit(roster, command.companion)
+            if not companion then return reply("not recruited: " .. problem) end
+            reply(companion.name .. " is now a " .. companion.body.class .. (problem and (" (" .. problem .. ")") or ""))
+            localOrders = localOrders + 1
+            applyOrder({ id = "console-" .. localOrders, action = "follow", companion = companion.name, params = {} },
+                "recruit")
+        end))
+    elseif command.kind == "release" then
+        ExecuteInGameThread(guarded("release", function()
+            reply(Recruit.release(roster, command.companion) .. " companion(s) released")
+        end))
     elseif command.kind == "say" then
         local sent, err = ipc:send({ type = "chat", text = command.text })
         reply(sent and "sent to the bridge" or ("not sent: " .. tostring(err)))
@@ -111,13 +142,6 @@ end)
 ---------------------------------------------------------------------------
 -- Loops (game thread)
 ---------------------------------------------------------------------------
-
-local function guarded(name, fn)
-    return function()
-        local ok, err = pcall(fn)
-        if not ok then Log.error(name .. ": " .. tostring(err)) end
-    end
-end
 
 LoopInGameThreadWithDelay(Config.pollMs, guarded("poll", function()
     local messages, rejected = ipc:poll()

@@ -1,5 +1,6 @@
 -- The companions and what each one is doing. Pure bookkeeping: the behaviors that move a
--- creature in the world plug into the states below once recon has mapped the game's API.
+-- creature in the world (game/behaviors.lua) plug into the states below, and a companion's
+-- creature, when it has one, is the opaque `body` table ({ id, class, ... }).
 local Fsm = require("core.fsm")
 local Json = require("core.json")
 
@@ -33,6 +34,31 @@ function Roster:add(name)
     return true
 end
 
+function Roster:get(name) return self.companions[name] end
+
+-- The companions, in the order they were added.
+function Roster:list()
+    local list = {}
+    for _, name in ipairs(self.order) do list[#list + 1] = self.companions[name] end
+    return list
+end
+
+function Roster:firstWithoutBody()
+    for _, companion in ipairs(self:list()) do
+        if not companion.body then return companion end
+    end
+    return nil
+end
+
+-- Set of the creature ids already bound to a companion.
+function Roster:bodyIds()
+    local ids = {}
+    for _, companion in ipairs(self:list()) do
+        if companion.body then ids[companion.body.id] = true end
+    end
+    return ids
+end
+
 -- Applies a validated order. Returns how many companions took it.
 function Roster:apply(order)
     local state = STATE_FOR_ACTION[order.action]
@@ -57,7 +83,12 @@ function Roster:snapshot()
     local list = Json.array()
     for _, name in ipairs(self.order) do
         local companion = self.companions[name]
-        list[#list + 1] = { name = name, task = companion.fsm.current, params = companion.params }
+        list[#list + 1] = {
+            name = name,
+            task = companion.fsm.current,
+            params = companion.params,
+            creature = companion.body and companion.body.class or nil,
+        }
     end
     return list
 end

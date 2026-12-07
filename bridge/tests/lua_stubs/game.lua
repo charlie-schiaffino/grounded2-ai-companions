@@ -99,6 +99,7 @@ Game.realPrint = realPrint
 
 function FindAllOf(name)
     if name == "Actor" then return Game.actors end
+    if Game.found and Game.found[name] then return Game.found[name] end
     return Game.classes[name]
 end
 

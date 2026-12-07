@@ -17,7 +17,7 @@ connections.
 
 ```
 Scripts/
-  main.lua            wiring: console command, loops, game calls
+  main.lua            wiring: console command, loops
   config.lua          player settings
   core/
     json.lua          encoder/decoder, bounded and locale-independent
@@ -26,17 +26,31 @@ Scripts/
     fsm.lua           finite state machine
     roster.lua        the companions and their current task
     commands.lua      parser for the `g2c` console command
+    aim.lua           geometry: the nearest creature, the one in front of the player
     log.lua           console and log.txt
+  game/
+    world.lua         reads the world: the host's character, the creatures around it
+    body.lua          the calls on the game's own AI: follow, attack, hold, change team
+    behaviors.lua     what a companion's creature does in each state
+    recruit.lua       binds a wild creature to a companion and lets it go
 ```
 
 Everything under `core/` is pure Lua with no game calls, which is why it can be tested
-outside the game. `main.lua` is the only file that touches UE4SS and Unreal.
+outside the game. `main.lua` and `game/` are the only files that touch UE4SS and Unreal, and
+the tests run them against a stand-in that records the calls they make.
+
+A companion acts through a creature that already exists in the world: `g2c recruit` binds
+the nearest wild one. The mod does not write its own pathfinding or combat. It calls the
+functions every creature's `SurvivalAIController` already has (`SetFollowTarget`,
+`SetTarget`, `SetHomeLocation`) and moves the creature to the player's team with
+`TeamComponent.ChangeTeam`, so the game's behavior trees do the walking and the fighting,
+and the host replicates the result to the guests like any other creature.
 
 Each companion owns a state machine with one state per task: `idle`, `following`, `staying`,
 `gathering`, `depositing`, `guarding`, `attacking`. An order moves the machine to the
-matching state. The behaviors behind those states (how a creature actually walks to a grass
-blade and harvests it) are plugged into `Roster.new(behaviors)`; they are written after the
-recon mod has shown which functions the game exposes.
+matching state. The behaviors behind those states are plugged into `Roster.new(behaviors)`.
+`following`, `staying`, `attacking` and `idle` have one; the working states (`gathering`,
+`depositing`, `guarding`) wait for the game functions that harvest and carry.
 
 ## The brain: `bridge/`
 

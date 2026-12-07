@@ -70,9 +70,11 @@ Adding an action means changing both, plus this document.
   "v": 1,
   "time": 1796601600,
   "player": {"location": {"x": 1200.0, "y": -340.5, "z": 88.0}},
-  "companions": [{"name": "Scout", "task": "following", "params": {}}]
+  "companions": [{"name": "Scout", "task": "following", "params": {}, "creature": "BP_Ant_C"}]
 }
 ```
 
-`player.location` is absent while no world is loaded. Locations are in Unreal units
+`player.location` is absent while no world is loaded, and `creature` (the class of the
+creature a companion acts through) is absent until the companion is given one with
+`g2c recruit`. Locations are in Unreal units
 (100 units = 1 meter).
