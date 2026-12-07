@@ -16,6 +16,8 @@ local function describeFunction(fn)
     return Util.name(fn) .. "(" .. table.concat(params, ", ") .. ")"
 end
 
+-- In Grounded 2's UE4SS any value returned from an iteration callback stops the loop
+-- (even false), so callbacks return true to stop and nothing at all to go on.
 local function dumpClass(line, class, config)
     line("class " .. Util.fullName(class))
     line("  parents: " .. table.concat(Util.superChain(class), " > "))
@@ -25,14 +27,14 @@ local function dumpClass(line, class, config)
         class:ForEachFunction(function(fn)
             members = members + 1
             line("  fn   " .. describeFunction(fn))
-            return members >= config.maxMembersPerClass
+            if members >= config.maxMembersPerClass then return true end
         end)
     end)
     pcall(function()
         class:ForEachProperty(function(prop)
             members = members + 1
             line("  prop " .. Util.name(prop) .. ": " .. Util.propertyType(prop))
-            return members >= config.maxMembersPerClass * 2
+            if members >= config.maxMembersPerClass * 2 then return true end
         end)
     end)
     line()

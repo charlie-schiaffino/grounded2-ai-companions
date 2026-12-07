@@ -41,7 +41,7 @@ local function enumValues(enum)
     pcall(function()
         enum:ForEachName(function(name, value)
             values[#values + 1] = string.format("%s=%s", name:ToString(), tostring(value))
-            return #values >= 64
+            if #values >= 64 then return true end -- returning any value stops the loop
         end)
     end)
     return table.concat(values, ", ")
@@ -93,7 +93,7 @@ local function describeReferences(line, object, seen, limit)
             pcall(function()
                 class:ForEachProperty(function(prop)
                     if Util.try(function() return prop:GetClass():GetFName():ToString() end) ~= "ObjectProperty" then
-                        return false
+                        return -- returning any value, even false, stops the loop
                     end
                     local name = Util.name(prop)
                     local value = Util.try(function() return object[name] end)
@@ -102,7 +102,7 @@ local function describeReferences(line, object, seen, limit)
                         seen[#seen + 1] = value
                         line(string.format("    ref %s = %s", name, Util.fullName(value)))
                     end
-                    return written >= limit
+                    if written >= limit then return true end
                 end)
             end)
         end

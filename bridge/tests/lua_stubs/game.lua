@@ -25,7 +25,9 @@ function Game.func(name, params)
     return {
         GetFName = function() return fname(name) end,
         ForEachProperty = function(_, callback)
-            for _, param in ipairs(params or {}) do callback(param) end
+            for _, param in ipairs(params or {}) do
+                if callback(param) ~= nil then break end
+            end
         end,
     }
 end
@@ -42,12 +44,12 @@ function Game.class(name, parent, members, kind)
     function class:ForEachFunction(callback)
         if members.broken then error("reflection failed") end
         for _, fn in ipairs(members.functions or {}) do
-            if callback(fn) then break end
+            if callback(fn) ~= nil then break end -- like the game: any returned value stops
         end
     end
     function class:ForEachProperty(callback)
         for _, prop in ipairs(members.properties or {}) do
-            if callback(prop) then break end
+            if callback(prop) ~= nil then break end
         end
     end
     Game.classes[kind or "Class"] = Game.classes[kind or "Class"] or {}

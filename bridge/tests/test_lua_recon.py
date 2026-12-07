@@ -49,7 +49,7 @@ local behaviorEnum = {
     IsValid = function() return true end,
     GetFName = function() return text("EBehaviorType") end,
     ForEachName = function(_, callback)
-        callback(text("Idle"), 0)
+        if callback(text("Idle"), 0) ~= nil then return end
         callback(text("Follow"), 2)
     end,
 }
