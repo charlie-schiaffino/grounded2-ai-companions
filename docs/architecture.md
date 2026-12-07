@@ -1,0 +1,87 @@
+# Architecture
+
+## Three layers
+
+| Layer | Where it runs | Language | Job |
+|---|---|---|---|
+| Body | Inside the game, as a UE4SS mod | Lua 5.4 | Moves and acts every tick; validates orders |
+| Mailbox | Files in the mod's `ipc` folder | JSON lines | Carries chat, orders and state between the two |
+| Brain | A process on the player's computer | Python | Turns what the player says into a reply and orders |
+
+The split follows one rule: **anything that must react within a frame stays in the game;
+anything that needs a language model stays out of it.** A companion dodging a spider cannot
+wait a second for an API call, and the game process should never hold credentials or open
+connections.
+
+## The body: `mods/G2C_Companions`
+
+```
+Scripts/
+  main.lua            wiring: console command, loops, game calls
+  config.lua          player settings
+  core/
+    json.lua          encoder/decoder, bounded and locale-independent
+    ipc.lua           the mailbox: append, poll, atomic state write
+    orders.lua        the list of actions and the validation of every order
+    fsm.lua           finite state machine
+    roster.lua        the companions and their current task
+    commands.lua      parser for the `g2c` console command
+    log.lua           console and log.txt
+```
+
+Everything under `core/` is pure Lua with no game calls, which is why it can be tested
+outside the game. `main.lua` is the only file that touches UE4SS and Unreal.
+
+Each companion owns a state machine with one state per task: `idle`, `following`, `staying`,
+`gathering`, `depositing`, `guarding`, `attacking`. An order moves the machine to the
+matching state. The behaviors behind those states (how a creature actually walks to a grass
+blade and harvests it) are plugged into `Roster.new(behaviors)`; they are written after the
+recon mod has shown which functions the game exposes.
+
+## The brain: `bridge/`
+
+```
+src/g2c_bridge/
+  __main__.py   command line
+  config.py     settings from environment variables
+  mailbox.py    the Python side of the mailbox
+  actions.py    the list of actions, Claude tool definitions, order validation
+  brain.py      the Claude request and the parsing of its response
+  runner.py     the loop
+```
+
+One request per player message. The request carries the system prompt, one tool per action,
+the last few exchanges as plain text, and the new message together with the current game
+state. Claude answers with text (the line shown in the game) and zero or more tool calls
+(the orders).
+
+There is no tool-result round trip: orders run in the game over seconds or minutes, long
+after the request has returned. What the companions are doing reaches the model through the
+game state in the next message.
+
+Design choices in the request:
+
+- **Strict tools.** Each tool sets `strict: true`, so the input always matches the schema.
+  Ranges are still checked in code, because strict schemas do not carry numeric limits.
+- **No forced tool choice.** The model decides whether a message is an order or just chat.
+- **Low effort by default.** Replies are one or two sentences and the player is waiting.
+- **Failures become speech.** A network error, a rate limit or a refusal turns into a short
+  line from the companion, never into a crash or a silent drop.
+
+## The recon mod: `mods/G2C_Recon`
+
+A separate, read-only mod. It exists because companion behaviors must call the game's real
+functions, and guessing their names produces code that fails silently. Recon writes what is
+actually there: classes, functions with parameters, properties with types, and the live AI
+setup (controller, brain, blackboard keys) of the creatures near the player.
+
+## Testing without the game
+
+- `bridge/tests/test_lua_core.py` runs the pure Lua modules in an embedded Lua 5.4 and
+  checks them against the Python side: the same JSON, the same actions, the same mailbox.
+- `bridge/tests/test_lua_mods.py` runs both mods' `main.lua` against
+  `tests/lua_stubs/game.lua`, a small stand-in for UE4SS and Unreal objects.
+- The Claude client is a fake; no test opens a connection.
+
+What the tests cannot show is whether the real game objects behave like the stand-ins.
+That is checked in the game.
