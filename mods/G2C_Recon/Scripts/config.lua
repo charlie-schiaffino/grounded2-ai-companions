@@ -17,6 +17,7 @@ return {
         "build", "blueprint", "construct",
         "health", "damage", "attack", "combat", "weapon",
         "interact", "notif", "chat", "survival",
+        "playerstate", "gamestate", "session", "emote", "ping",
     },
 
     -- Classes skipped even when a keyword matches (substring, case-insensitive).

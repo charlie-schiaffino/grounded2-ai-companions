@@ -68,6 +68,26 @@ local function describePawn(line, pawn, distance)
     line()
 end
 
+-- Who hosts the world and who is in it. Companions run on the host, so a multiplayer
+-- build needs to know how the game tells the host from a guest and how it names players.
+local function describeSession(line)
+    line("## Session")
+    local isHost = Util.try(function()
+        return UEHelpers.GetKismetSystemLibrary():IsServer(UEHelpers.GetWorld())
+    end)
+    line("this computer hosts the world: " .. (isHost == nil and "unknown" or tostring(isHost)))
+
+    local states = Util.try(function() return UEHelpers.GetAllPlayerStates() end, {})
+    line("players: " .. #states)
+    for _, state in ipairs(states) do
+        local name = Util.try(function() return state:GetPlayerName():ToString() end, "?")
+        local pawn = Util.try(function() return state.PawnPrivate end)
+        line(string.format("  player %s  state=%s  pawn=%s", name, Util.className(state),
+            Util.isValid(pawn) and Util.className(pawn) or "none"))
+    end
+    line()
+end
+
 -- Writes the snapshot to `path`. Game thread only. Returns the number of nearby actors.
 function World.dump(path, config)
     local line, close = Util.openWriter(path)
@@ -85,11 +105,14 @@ function World.dump(path, config)
         return 0
     end
 
+    local described, describeErr = pcall(describeSession, line)
+    if not described then line("  ! failed: " .. tostring(describeErr)) end
+
     line("## Player")
     line(string.format("location: X=%.0f Y=%.0f Z=%.0f", origin.X, origin.Y, origin.Z))
     line("controller: " .. Util.className(controller) .. " > "
         .. table.concat(Util.superChain(controller:GetClass()), " > "))
-    local described, describeErr = pcall(describePawn, line, player, 0)
+    described, describeErr = pcall(describePawn, line, player, 0)
     if not described then line("  ! failed: " .. tostring(describeErr)) end
 
     local counts, pawns, nearby = {}, {}, 0

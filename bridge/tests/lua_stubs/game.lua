@@ -106,7 +106,15 @@ function RegisterKeyBind(key, modifiers, callback) table.insert(Game.keys, { key
 function RegisterConsoleCommandHandler(name, callback) Game.commands[name] = callback end
 
 package.preload["UEHelpers"] = function()
-    return { GetPlayerController = function() return Game.playerController or Game.invalid end }
+    return {
+        GetPlayerController = function() return Game.playerController or Game.invalid end,
+        GetWorld = function() return Game.world or Game.invalid end,
+        GetAllPlayerStates = function() return Game.playerStates or {} end,
+        GetKismetSystemLibrary = function()
+            if not Game.kismet then error("library not loaded") end
+            return Game.kismet
+        end,
+    }
 end
 
 return Game

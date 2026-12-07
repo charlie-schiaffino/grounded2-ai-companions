@@ -84,6 +84,15 @@ player.components = { Game.object("Health", Component) }
 player.Controller = Game.object("PC_0", Game.class("PlayerController", Actor))
 Game.playerController = Game.object("PC_0", Game.class("PlayerController", Actor), { Pawn = player })
 
+local PlayerState = Game.class("BP_SurvivalPlayerState_C", Actor, nil, "BlueprintGeneratedClass")
+local function named(text) return function() return { ToString = function() return text end } end end
+Game.kismet = { IsServer = function() return true end }
+Game.playerStates = {
+    Game.object("PS_0", PlayerState, { GetPlayerName = named("Host"), PawnPrivate = player }),
+    Game.object("PS_1", PlayerState, { GetPlayerName = named("Guest"), PawnPrivate = Game.invalid }),
+    Game.object("PS_2", PlayerState, {}),
+}
+
 Game.actor("Ant_Near", AntClass, { X = 300, Y = 400, Z = 0 }, { Controller = antController })
 Game.actor("Ant_Idle", AntClass, { X = 100, Y = 0, Z = 0 }, { Controller = Game.invalid })
 Game.actor("Ant_Far", AntClass, { X = 90000, Y = 0, Z = 0 })
@@ -101,6 +110,11 @@ def test_recon_writes_world_and_class_dumps(tmp_path):
 
     assert handled is True
     world = (target / "output" / "world.txt").read_text()
+    assert "this computer hosts the world: true" in world
+    assert "players: 3" in world
+    assert "  player Host  state=BP_SurvivalPlayerState_C  pawn=BP_SurvivalPlayerCharacter_C" in world
+    assert "  player Guest  state=BP_SurvivalPlayerState_C  pawn=none" in world
+    assert "  player ?  state=BP_SurvivalPlayerState_C  pawn=none" in world
     assert "location: X=0 Y=0 Z=0" in world
     assert "comp Health: HealthComponent" in world
     assert "## Pawns within 5000 units (2)" in world
