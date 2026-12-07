@@ -35,16 +35,46 @@ function Util.containsAny(text, needles)
     return false
 end
 
--- Names of the class and its parents, nearest first.
-function Util.superChain(class, limit)
+-- The class and its parents as objects, nearest first.
+function Util.classChain(class, limit)
     local chain = {}
     local current = class
     for _ = 1, limit or 30 do
-        current = Util.try(function() return current:GetSuperStruct() end)
         if not Util.isValid(current) then break end
-        chain[#chain + 1] = Util.name(current)
+        chain[#chain + 1] = current
+        current = Util.try(function() return current:GetSuperStruct() end)
     end
     return chain
+end
+
+-- Names of the parents of the class, nearest first.
+function Util.superChain(class, limit)
+    local names = {}
+    local chain = Util.classChain(class, (limit or 30) + 1)
+    for i = 2, #chain do names[#names + 1] = Util.name(chain[i]) end
+    return names
+end
+
+local ENGINE_MODULES = { "/script/engine.", "/script/coreuobject.", "/script/aimodule.", "/script/navigationsystem." }
+
+-- True for classes of the engine itself, which are documented elsewhere and not worth dumping.
+function Util.isEngineClass(class)
+    return Util.containsAny(Util.fullName(class), ENGINE_MODULES)
+end
+
+-- Type of a property as text, e.g. "ObjectProperty<Actor>" or "ArrayProperty<StructProperty<Vector>>".
+function Util.propertyType(prop, depth)
+    local kind = Util.try(function() return prop:GetClass():GetFName():ToString() end, "?")
+    local inner
+    if kind == "ObjectProperty" or kind == "ClassProperty" or kind == "SoftObjectProperty" then
+        inner = Util.try(function() return prop:GetPropertyClass():GetFName():ToString() end)
+    elseif kind == "StructProperty" then
+        inner = Util.try(function() return prop:GetStruct():GetFName():ToString() end)
+    elseif kind == "ArrayProperty" and (depth or 0) < 3 then
+        inner = Util.try(function() return Util.propertyType(prop:GetInner(), (depth or 0) + 1) end)
+    end
+    if inner then return kind .. "<" .. inner .. ">" end
+    return kind
 end
 
 function Util.distance(a, b)

@@ -16,6 +16,8 @@ function Game.property(name, kind, inner)
             if not inner then error("not an object property") end
             return inner
         end,
+        GetStruct = function() return inner end,
+        GetInner = function() return inner end,
     }
 end
 
@@ -33,8 +35,9 @@ function Game.class(name, parent, members, kind)
     members = members or {}
     local class = { name = name, parent = parent }
     function class:IsValid() return true end
+    function class:IsClass() return true end
     function class:GetFName() return fname(name) end
-    function class:GetFullName() return (kind or "Class") .. " /Script/Game." .. name end
+    function class:GetFullName() return (kind or "Class") .. " /Script/" .. (members.module or "Game") .. "." .. name end
     function class:GetSuperStruct() return parent or Game.invalid end
     function class:ForEachFunction(callback)
         if members.broken then error("reflection failed") end
@@ -55,6 +58,7 @@ end
 function Game.object(name, class, fields)
     local object = fields or {}
     function object:IsValid() return true end
+    function object:IsClass() return false end
     function object:GetFName() return fname(name) end
     function object:GetFullName() return class.name .. " /Game/Map." .. name end
     function object:GetClass() return class end
@@ -96,6 +100,16 @@ function FindAllOf(name)
     return Game.classes[name]
 end
 
+function FName(text) return text end
+
+function ForEachUObject(callback)
+    if Game.scanFails then error("object array unavailable") end
+    for _, list in pairs(Game.classes) do
+        for _, class in ipairs(list) do callback(class) end
+    end
+    for _, actor in ipairs(Game.actors) do callback(actor) end
+end
+
 function StaticFindObject(path)
     return Game.statics and Game.statics[path] or Game.invalid
 end
@@ -109,6 +123,7 @@ package.preload["UEHelpers"] = function()
     return {
         GetPlayerController = function() return Game.playerController or Game.invalid end,
         GetWorld = function() return Game.world or Game.invalid end,
+        GetGameStateBase = function() return Game.gameState or Game.invalid end,
         GetAllPlayerStates = function() return Game.playerStates or {} end,
         GetKismetSystemLibrary = function()
             if not Game.kismet then error("library not loaded") end

@@ -27,14 +27,22 @@ local function run()
     log("starting; the game may freeze for a few seconds")
 
     local ok, err = pcall(function()
-        local nearby, worldErr = World.dump(OUTPUT_DIR .. "world.txt", Config)
+        local nearby, seen = World.dump(OUTPUT_DIR .. "world.txt", Config)
         if nearby then
             log(string.format("world.txt written (%d actors nearby)", nearby))
         else
-            log("world.txt failed: " .. tostring(worldErr))
+            log("world.txt failed: " .. tostring(seen))
+            seen = {}
         end
 
-        local matched, total = Classes.dump(OUTPUT_DIR .. "classes.txt", Config)
+        local written, seenErr = Classes.dumpSeen(OUTPUT_DIR .. "classes_seen.txt", seen, Config)
+        if written then
+            log(string.format("classes_seen.txt written (%d classes)", written))
+        else
+            log("classes_seen.txt failed: " .. tostring(seenErr))
+        end
+
+        local matched, total = Classes.dumpMatching(OUTPUT_DIR .. "classes.txt", Config)
         if matched then
             log(string.format("classes.txt written (%d of %d classes)", matched, total))
         else

@@ -30,4 +30,5 @@ return {
     maxClasses = 4000,
     maxMembersPerClass = 400,
     maxActors = 20000,
+    maxPawns = 60,
 }

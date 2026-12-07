@@ -71,9 +71,12 @@ remove them.
 1. Install `G2C_Recon` and load a world. Stand near some creatures, ideally near a buggy.
 2. Press **Ctrl+F8**, or type `g2c_recon` in the console. The game may freeze for a few
    seconds.
-3. Two files appear in `Augusta\Binaries\Win64\ue4ss\Mods\G2C_Recon\output`:
-   - `world.txt`: who hosts the world and who is in it, your pawn, the pawns nearby with their AI controller, brain and
-     blackboard keys, and a count of the actors around you by class.
+3. Three files appear in `Augusta\Binaries\Win64\ue4ss\Mods\G2C_Recon\output`:
+   - `world.txt`: who hosts the world and who is in it, your pawn, the pawns nearby with their AI controller, brain,
+     the objects they reference and their current blackboard values, the keys of every blackboard in use (with the
+     values of each enum), and a count of the actors around you by class.
+   - `classes_seen.txt`: the game classes of everything met while writing `world.txt`, with their parents, functions
+     and properties. Engine classes are left out.
    - `classes.txt`: every loaded class whose name matches the keywords in
      `Scripts\config.lua`, with its parents, functions and properties.
 
