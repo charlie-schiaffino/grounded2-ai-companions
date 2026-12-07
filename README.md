@@ -4,7 +4,8 @@
 
 A mod for **Grounded 2** that gives you AI companions: creatures that follow you, gather,
 haul, guard your base and fight alongside you, and that you can talk to in plain language
-through the Claude API.
+through the Claude API. It is designed for co-op: the host installs the mod, and friends who
+join see and benefit from the companions without installing anything.
 
 > **Status: early development.** The plumbing works end to end and is tested: the console
 > command, the file mailbox, the bridge and the Claude tool calls. The companions do not
@@ -71,7 +72,7 @@ remove them.
 2. Press **Ctrl+F8**, or type `g2c_recon` in the console. The game may freeze for a few
    seconds.
 3. Two files appear in `Augusta\Binaries\Win64\ue4ss\Mods\G2C_Recon\output`:
-   - `world.txt`: your pawn, the pawns nearby with their AI controller, brain and
+   - `world.txt`: who hosts the world and who is in it, your pawn, the pawns nearby with their AI controller, brain and
      blackboard keys, and a count of the actors around you by class.
    - `classes.txt`: every loaded class whose name matches the keywords in
      `Scripts\config.lua`, with its parents, functions and properties.

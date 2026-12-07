@@ -68,6 +68,34 @@ Design choices in the request:
 - **Failures become speech.** A network error, a rate limit or a refusal turns into a short
   line from the companion, never into a crash or a silent drop.
 
+## Multiplayer: only the host runs the mod
+
+The target is co-op with friends. The design rests on how Unreal games share a world: the
+host simulates it, creature AI included, and the game replicates the result to the guests.
+These points are assumptions until the recon and a test with a guest confirm them for
+Grounded 2.
+
+- **The mod and the bridge run on the host only.** Creature AI exists only there, so that
+  is the only place a companion can be driven from. When the player joins someone else's
+  world, the mod stays idle.
+- **A companion is a creature the game already has.** The game already replicates its own
+  creatures: position, animation, health. Guests then see the companions with nothing
+  installed. A custom model would force every player to install the mod.
+- **What companions do is shared.** Gathering, storing and fighting happen in the host's
+  world, so everyone sees the result.
+- **One bridge, one set of credentials.** Only the host talks to the Claude API. Guests
+  never need a key.
+
+What multiplayer adds to the protocol, once the recon shows how the game names players:
+
+- Chat messages carry who said them.
+- The state lists every player, not just the local one.
+- `follow` and `attack` take the player they refer to.
+- The bridge limits requests per player.
+
+How guests talk to a companion is open. If the game's own chat can be read on the host,
+guests need nothing. If not, a light optional mod for guests forwards their messages.
+
 ## The recon mod: `mods/G2C_Recon`
 
 A separate, read-only mod. It exists because companion behaviors must call the game's real

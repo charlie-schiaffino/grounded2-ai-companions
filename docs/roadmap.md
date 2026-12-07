@@ -1,20 +1,29 @@
 # Roadmap
 
+The goal is **co-op**: you host a world, your friends join, and the companions help the
+whole group. Only the host installs the mod and runs the bridge. See
+[multiplayer](architecture.md#multiplayer-only-the-host-runs-the-mod) for why.
+
 ## Phase 0: recon (now)
 
-- [x] `G2C_Recon`: dump classes, functions, properties and the live AI setup of nearby creatures
-- [ ] Run it in the game and read the dumps: AI controllers, blackboard keys, buggy and
-      creature classes, harvesting, inventory and storage, building
-- [ ] Decide the companion's body from what the dumps show (a tamed creature that reuses the
-      game's own AI, or a custom one)
+- [x] `G2C_Recon`: dump classes, functions, properties, the live AI setup of nearby
+      creatures, and who hosts the world and who is in it
+- [ ] Run it in a single-player world and read the dumps: AI controllers, blackboard keys,
+      buggy and creature classes, harvesting, inventory and storage, building
+- [ ] Run it again as the host of a multiplayer world with a friend connected: how players
+      are named, whether the game's chat can be read on the host
+- [ ] Decide the companion's body from what the dumps show. It must be a creature the game
+      already has, so guests see it without installing anything
 
 ## Phase 1: a companion that follows and fights
 
 - [x] Console command, mailbox, order validation, state machine, roster
+- [ ] Run only on the host; do nothing when joining someone else's world
 - [ ] Spawn or adopt a creature as a companion; keep it between sessions
-- [ ] `follow` and `stay`: movement with the game's navigation
+- [ ] `follow` and `stay`, with the player to follow as a parameter
 - [ ] `attack` and `guard`: target selection and reuse of the creature's own attacks
-- [ ] Show the companion's lines with the game's own notifications instead of the console
+- [ ] Check with a guest connected: the companion moves, animates and takes damage correctly
+      on the guest's screen
 
 ## Phase 2: work
 
@@ -25,19 +34,22 @@
 ## Phase 3: the brain
 
 - [x] Bridge with Claude: strict tools, validated orders, failures turned into speech
-- [ ] Richer game state for the model: nearby resources, threats, time of day, inventory
+- [ ] Game state for the model: every player, nearby resources, threats, time of day
+- [ ] Guests talk to the companions: read the game's chat on the host if it is exposed,
+      otherwise an optional light mod for guests
+- [ ] Who said it travels with every message, so "follow me" means the right player
+- [ ] A limit of requests per player
 - [ ] Events from the game to the model (attacked, task done, inventory full), so a
       companion can speak first
-- [ ] An in-game chat window instead of the console
 
 ## Phase 4: more
 
-- [ ] Help with building: bring materials to the blueprints the player places
+- [ ] Help with building: bring materials to the blueprints the players place
 - [ ] Defense events
-- [ ] Several companions with their own personality and memory
-- [ ] Co-op
+- [ ] Several companions with their own personality and memory, assignable to players
 
 ## Out of scope for now
 
 - A companion that decides where and what to build on its own
-- Anything that writes into the player's save file
+- Anything that writes into the save file
+- Custom models or animations, which every player would have to install
