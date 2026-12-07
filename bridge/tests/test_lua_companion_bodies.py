@@ -23,22 +23,39 @@ local kinds = {}
 function creature(name, kind, x, y, fields)
     kinds[kind] = kinds[kind] or Game.class(kind, Creature)
     fields = fields or {}
+    -- The AI remembers what it was told, so the mod can read it back like in the game.
+    local mind = { team = 2 }
     fields.Controller = fields.Controller or Game.object(name .. "_AI", Game.class("AI"), {
         SetFollowTarget = function(_, target)
             if Game.followFails then error("no blackboard") end
+            mind.follows = target
             record(name .. " follows " .. label(target))
         end,
-        SetTarget = function(_, target) record(name .. " targets " .. label(target)) end,
+        SetTarget = function(_, target)
+            mind.target = target
+            record(name .. " targets " .. label(target))
+        end,
         SetHomeLocation = function(_, where) record(name .. " home " .. where.X) end,
+        GetFollowTarget = function() return mind.follows or Game.invalid end,
+        GetBlackboardTargetActor = function() return mind.target or Game.invalid end,
+        IsInCombat = function() return mind.target ~= nil end,
+        Blackboard = {
+            GetValueAsEnum = function(_, key)
+                assert(key == "BehaviorType")
+                return Game.behavior or (mind.target and 1) or (mind.follows and 16) or 7
+            end,
+        },
     })
     fields.IsDead = function(self) return self.dead == true end
     fields.IsTame = function(self) return self.tame == true end
     fields.TeamComponent = {
         ChangeTeam = function(_, team)
             if Game.teamFails then error("bad row handle") end
+            mind.team = 0
             record(name .. " joins " .. team)
         end,
         RestoreTeam = function() record(name .. " back to its team") end,
+        GetRelationship = function() return mind.team end,
     }
     local actor = Game.actor(name, kinds[kind], { X = x, Y = y, Z = 0 }, fields)
     table.insert(Game.found.SurvivalCreature, actor)
@@ -99,7 +116,20 @@ def test_recruit_binds_the_nearest_wild_creature_and_follows(yard):
 
     runtime.execute("tick()")
     assert bridge.read_state()["companions"] == [
-        {"name": "Scout", "task": "following", "params": {}, "creature": "BP_Ant_C"}
+        {
+            "name": "Scout",
+            "task": "following",
+            "params": {},
+            "creature": "BP_Ant_C",
+            "observed": {
+                "behavior": "FollowWander",
+                "follows": "Pawn",
+                "target": "none",
+                "in_combat": False,
+                "relation_to_player": 0,
+                "distance": 300,
+            },
+        }
     ]
     assert bridge.read_outbox()[-1]["type"] == "order_accepted"
     assert "Scout is now a BP_Ant_C" in log()
@@ -290,6 +320,45 @@ def test_recruit_survives_objects_that_fail(yard):
     )
     runtime.execute('console("recruit")')
     assert "not recruited: load a world first" in log()
+
+
+def test_what_the_game_reports_is_logged_when_it_changes(yard):
+    runtime, bridge, log = yard
+    recruited(yard)
+    runtime.execute('mite = creature("Mite", "BP_Mite_C", 2000, 0) tick() tick()')
+    assert log().count("Scout observed: ") == 1  # two ticks, one change
+    assert (
+        "Scout observed: behavior=FollowWander follows=Pawn target=none combat=false relation=0 distance=300"
+        in log()
+    )
+
+    runtime.execute('console("order", "attack") tick()')
+    assert "Scout observed: behavior=Combat follows=Pawn target=BP_Mite_C combat=true relation=0" in log()
+
+    runtime.execute("Game.behavior = 99 tick()")
+    assert bridge.read_state()["companions"][0]["observed"]["behavior"] == "99"  # a value recon never saw
+
+    runtime.execute("ant.dead = true tick()")
+    assert "Scout observed: no creature" in log()
+
+
+def test_a_creature_that_cannot_be_read_reports_only_what_it_can(yard):
+    runtime, bridge, log = yard
+    recruited(yard)
+    runtime.execute(
+        """
+        local ai = ant.Controller
+        ai.Blackboard, ai.GetFollowTarget, ai.GetBlackboardTargetActor, ai.IsInCombat = nil, nil, nil, nil
+        ant.TeamComponent = nil
+        tick()
+        """
+    )
+
+    assert bridge.read_state()["companions"][0]["observed"] == {"distance": 300}
+    assert "Scout observed: behavior=nil follows=nil target=nil combat=nil relation=nil distance=300" in log()
+
+    runtime.execute("Game.playerController = nil tick()")
+    assert bridge.read_state()["companions"][0]["observed"] in ({}, [])
 
 
 # ---------------------------------------------------------------------------

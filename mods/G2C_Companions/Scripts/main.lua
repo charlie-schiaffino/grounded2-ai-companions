@@ -8,7 +8,7 @@ local scriptDir = debug.getinfo(1, "S").source:match("^@(.*[\\/])") or "ue4ss/Mo
 package.path = scriptDir .. "?.lua;" .. package.path
 
 local MOD_DIR = (scriptDir:gsub("[\\/]Scripts[\\/]$", "/"))
-local VERSION = "0.2.0"
+local VERSION = "0.2.1"
 
 local UEHelpers = require("UEHelpers")
 local Config = (require("config"))
@@ -54,12 +54,35 @@ local function playerLocation()
     return ok and where or nil
 end
 
+local function observe(body)
+    return Body.observe(body.pawn, (World.player()))
+end
+
+-- One line per companion whenever what the game reports about its creature changes, so
+-- log.txt shows whether an order was obeyed.
+local lastSeen = {}
+local function logObserved(companions)
+    for _, companion in ipairs(companions) do
+        local seen = companion.observed
+        local text = seen and string.format("behavior=%s follows=%s target=%s combat=%s relation=%s",
+            tostring(seen.behavior), tostring(seen.follows), tostring(seen.target), tostring(seen.in_combat),
+            tostring(seen.relation_to_player)) or nil
+        if text ~= lastSeen[companion.name] then
+            lastSeen[companion.name] = text
+            Log.info(companion.name .. " observed: " .. (text and (text .. " distance=" .. tostring(seen.distance))
+                or "no creature"))
+        end
+    end
+end
+
 local function writeState()
+    local companions = roster:snapshot(observe)
+    logObserved(companions)
     local ok, err = ipc:writeState({
         v = Orders.VERSION,
         time = os.time(),
         player = { location = playerLocation() },
-        companions = roster:snapshot(),
+        companions = companions,
     })
     if not ok then Log.debug("state.json not written: " .. tostring(err)) end
 end

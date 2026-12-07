@@ -76,5 +76,8 @@ Adding an action means changing both, plus this document.
 
 `player.location` is absent while no world is loaded, and `creature` (the class of the
 creature a companion acts through) is absent until the companion is given one with
-`g2c recruit`. Locations are in Unreal units
+`g2c recruit`. A companion with a creature also carries `observed`: what the game itself
+reports about that creature (`behavior`, `follows`, `target`, `in_combat`,
+`relation_to_player`, `distance`), read back from its AI. Fields the game does not answer
+are left out. Locations are in Unreal units
 (100 units = 1 meter).

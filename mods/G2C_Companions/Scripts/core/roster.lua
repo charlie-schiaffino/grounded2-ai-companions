@@ -78,8 +78,9 @@ function Roster:update(dt)
     for _, name in ipairs(self.order) do self.companions[name].fsm:update(dt) end
 end
 
--- What the bridge sees in state.json.
-function Roster:snapshot()
+-- What the bridge sees in state.json. `observe(body)`, when given, adds what the game
+-- says the companion's creature is doing right now.
+function Roster:snapshot(observe)
     local list = Json.array()
     for _, name in ipairs(self.order) do
         local companion = self.companions[name]
@@ -88,6 +89,7 @@ function Roster:snapshot()
             task = companion.fsm.current,
             params = companion.params,
             creature = companion.body and companion.body.class or nil,
+            observed = companion.body and observe and observe(companion.body) or nil,
         }
     end
     return list
